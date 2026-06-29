@@ -1,4 +1,5 @@
 import os
+import json
 import cv2
 import numpy as np
 import urllib.request
@@ -25,17 +26,38 @@ os.makedirs('tiles', exist_ok=True)
 # --- FIREBASE ADMIN SECURITY SETUP ---
 FIREBASE_READY = False
 try:
-    cred = credentials.Certificate("serviceAccountKey.json")
-    firebase_admin.initialize_app(cred)
-    FIREBASE_READY = True
-    print("🔒 Firebase Secure Backend Online.")
+    # A. Look for the Render Cloud Variable first
+    firebase_creds = os.environ.get("FIREBASE_CREDENTIALS")
+    
+    if firebase_creds:
+        print("☁️  Loading Firebase from Render Environment Variables...")
+        creds_dict = json.loads(firebase_creds)
+        cred = credentials.Certificate(creds_dict)
+        
+        # Check if already initialized to prevent duplicate app errors
+        if not firebase_admin._apps:
+            firebase_admin.initialize_app(cred)
+        FIREBASE_READY = True
+        print("✅ Firebase Cloud connection established!")
+        
+    # B. Fallback to local file if you run this on your laptop
+    elif os.path.exists("serviceAccountKey.json"):
+        print("💻 Loading Firebase from local serviceAccountKey.json...")
+        cred = credentials.Certificate("serviceAccountKey.json")
+        
+        if not firebase_admin._apps:
+            firebase_admin.initialize_app(cred)
+        FIREBASE_READY = True
+        print("✅ Firebase Local connection established!")
+        
+    # C. Absolute failure warning
+    else:
+        print("\n" + "="*60)
+        print("🚨 CRITICAL: No Firebase credentials found in Cloud or Local! 🚨")
+        print("="*60 + "\n")
+
 except Exception as e:
-    print("\n" + "="*60)
-    print("🚨 WARNING: FIREBASE PRIVATE KEY MISSING! 🚨")
-    print("To make this secure, download 'serviceAccountKey.json' from:")
-    print("Firebase Console -> Project Settings -> Service Accounts")
-    print("Place it in your PosterPro folder. (Running in bypass mode for now).")
-    print("="*60 + "\n")
+    print(f"🔥 FIREBASE ERROR: {e}")
 
 # --- AI SETUP ---
 MODEL_PATH = "ESPCN_x4.pb"
@@ -64,7 +86,7 @@ async def slice_image(file: UploadFile = File(...), rows: int = 3, cols: int = 3
         except Exception as e:
             raise HTTPException(status_code=401, detail="Invalid Token.")
     else:
-        print("⚠️ Processing without security check (serviceAccountKey.json is missing).")
+        print("⚠️ Processing without security check (Firebase not configured).")
 
     # 2. IMAGE PROCESSING
     try:
