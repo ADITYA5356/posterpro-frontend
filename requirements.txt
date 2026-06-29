@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+opencv-contrib-python-headless
+numpy
+reportlab
+python-multipart
+firebase-admin
+aiofiles

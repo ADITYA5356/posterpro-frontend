@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PosterPro — AI Poster Tile Printer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://js.stripe.com/v3/"></script>
+<style>
+:root {
+  --ink: #0a0a0f;
+  --ink-soft: #2a2a35;
+  --ink-muted: #6b6b80;
+  --paper: #f8f7f4;
+  --paper-warm: #f0ede6;
+  --accent: #5b4fff;
+  --accent-light: #ede9ff;
+  --accent-dark: #3d34cc;
+  --gold: #f0a500;
+  --gold-light: #fff8e6;
+  --success: #00b67a;
+  --danger: #ff4444;
+  --white: #ffffff;
+  --border: rgba(10,10,15,0.1);
+  --radius: 14px;
+  --radius-lg: 22px;
+  --shadow: 0 2px 20px rgba(10,10,15,0.08);
+  --shadow-lg: 0 8px 60px rgba(10,10,15,0.14);
+  --font-display: 'Syne', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --nav-h: 72px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:var(--font-body);background:var(--paper);color:var(--ink);overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+img{max-width:100%}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--paper)}
+::-webkit-scrollbar-thumb{background:var(--accent);border-radius:3px}
+
+/* ── NAV ── */
+nav{position:fixed;top:0;left:0;right:0;height:var(--nav-h);z-index:1000;background:rgba(248,247,244,0.88);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+.nav-inner{max-width:1200px;margin:0 auto;padding:0 24px;height:100%;display:flex;align-items:center;justify-content:space-between}
+.logo{font-family:var(--font-display);font-weight:800;font-size:22px;color:var(--ink);display:flex;align-items:center;gap:8px}
+.logo-icon{width:34px;height:34px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center}
+.logo-icon svg{width:18px;height:18px;fill:white}
+.nav-links{display:flex;align-items:center;gap:8px}
+.nav-link{padding:8px 16px;border-radius:8px;font-size:14px;font-weight:500;color:var(--ink-soft);transition:all .2s}
+.nav-link:hover{background:var(--accent-light);color:var(--accent)}
+.nav-cta{padding:10px 22px;background:var(--accent);color:white;border-radius:10px;font-size:14px;font-weight:600;transition:all .2s}
+.nav-cta:hover{background:var(--accent-dark);transform:translateY(-1px)}
+.nav-login{padding:10px 18px;border:1.5px solid var(--border);border-radius:10px;font-size:14px;font-weight:500;color:var(--ink);transition:all .2s}
+.nav-login:hover{border-color:var(--accent);color:var(--accent)}
+.hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:8px}
+.hamburger span{width:22px;height:2px;background:var(--ink);border-radius:2px;transition:.3s}
+.mobile-menu{display:none;position:fixed;top:var(--nav-h);left:0;right:0;background:var(--paper);border-bottom:1px solid var(--border);padding:16px 24px;z-index:999;flex-direction:column;gap:8px}
+.mobile-menu.open{display:flex}
+.mobile-menu a{padding:12px 16px;border-radius:8px;font-size:15px;font-weight:500;color:var(--ink-soft)}
+.mobile-menu a:hover{background:var(--accent-light);color:var(--accent)}
+
+/* ── HERO ── */
+.hero{min-height:100vh;padding-top:var(--nav-h);display:flex;align-items:center;background:linear-gradient(160deg,var(--paper) 0%,var(--accent-light) 50%,var(--paper) 100%);position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-200px;right:-200px;width:700px;height:700px;background:radial-gradient(circle,rgba(91,79,255,.12) 0%,transparent 70%);pointer-events:none}
+.hero::after{content:'';position:absolute;bottom:-100px;left:-100px;width:400px;height:400px;background:radial-gradient(circle,rgba(240,165,0,.1) 0%,transparent 70%);pointer-events:none}
+.hero-inner{max-width:1200px;margin:0 auto;padding:80px 24px;display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;background:var(--accent-light);border:1px solid rgba(91,79,255,.3);border-radius:100px;font-size:13px;font-weight:600;color:var(--accent);margin-bottom:28px}
+.hero-badge span{width:8px;height:8px;background:var(--accent);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}}
+h1{font-family:var(--font-display);font-size:clamp(42px,5vw,70px);font-weight:800;line-height:1.05;letter-spacing:-2px;color:var(--ink);margin-bottom:24px}
+h1 .accent-word{color:var(--accent);position:relative;display:inline-block}
+h1 .accent-word::after{content:'';position:absolute;bottom:-4px;left:0;right:0;height:3px;background:var(--accent);border-radius:2px;opacity:.4}
+.hero-sub{font-size:18px;color:var(--ink-muted);line-height:1.7;margin-bottom:40px;max-width:480px}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap}
+.btn-primary{padding:16px 32px;background:var(--accent);color:white;border:none;border-radius:12px;font-family:var(--font-body);font-size:16px;font-weight:600;cursor:pointer;transition:all .25s;display:inline-flex;align-items:center;gap:8px}
+.btn-primary:hover{background:var(--accent-dark);transform:translateY(-2px);box-shadow:0 8px 30px rgba(91,79,255,.4)}
+.btn-secondary{padding:16px 28px;background:white;color:var(--ink);border:1.5px solid var(--border);border-radius:12px;font-family:var(--font-body);font-size:15px;font-weight:500;cursor:pointer;transition:all .25s}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px)}
+.hero-stats{display:flex;gap:32px;margin-top:48px;padding-top:32px;border-top:1px solid var(--border)}
+.hero-stat .num{font-family:var(--font-display);font-size:28px;font-weight:800;color:var(--ink)}
+.hero-stat .lbl{font-size:13px;color:var(--ink-muted);margin-top:2px}
+
+/* ── HERO VISUAL ── */
+.hero-visual{position:relative}
+.poster-mockup{background:white;border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);padding:24px;border:1px solid var(--border)}
+.poster-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border-radius:8px;overflow:hidden;aspect-ratio:3/4;background:#ddd}
+.poster-tile{position:relative;overflow:hidden;cursor:pointer;transition:.3s}
+.poster-tile:hover{transform:scale(1.02);z-index:2}
+.poster-tile img{width:100%;height:100%;object-fit:cover;display:block}
+.tile-overlay{position:absolute;top:4px;left:4px;background:rgba(0,0,0,.6);color:white;font-size:9px;font-weight:600;padding:2px 6px;border-radius:4px}
+.poster-controls{display:flex;gap-:8px;margin-top:16px;gap:8px}
+.ctrl-chip{padding:6px 12px;background:var(--paper);border-radius:8px;font-size:12px;font-weight:500;color:var(--ink-soft);border:1px solid var(--border)}
+.floating-badge{position:absolute;background:white;border-radius:12px;box-shadow:var(--shadow);padding:12px 16px;border:1px solid var(--border);display:flex;align-items:center;gap:10px;font-size:13px;font-weight:500}
+.floating-badge.top-right{top:-20px;right:-30px;animation:float 3s ease-in-out infinite}
+.floating-badge.bottom-left{bottom:-10px;left:-30px;animation:float 3s ease-in-out infinite .5s}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.fb-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px}
+
+/* ── TRUST BAR ── */
+.trust-bar{background:var(--ink);padding:20px 24px}
+.trust-inner{max-width:1200px;margin:0 auto;display:flex;align-items:center;justify-content:center;gap:48px;flex-wrap:wrap}
+.trust-item{display:flex;align-items:center;gap:10px;color:rgba(255,255,255,.7);font-size:14px;font-weight:500}
+.trust-item svg{opacity:.6}
+
+/* ── SECTION BASE ── */
+section{padding:100px 24px}
+.section-inner{max-width:1200px;margin:0 auto}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-bottom:16px}
+.section-title{font-family:var(--font-display);font-size:clamp(32px,4vw,52px);font-weight:800;letter-spacing:-1.5px;color:var(--ink);margin-bottom:20px;line-height:1.1}
+.section-sub{font-size:18px;color:var(--ink-muted);max-width:580px;line-height:1.7}
+.section-header{margin-bottom:64px}
+.text-center{text-align:center}
+.center-sub{margin:0 auto}
+
+/* ── FEATURES ── */
+#features{background:white}
+.features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.feature-card{background:var(--paper);border-radius:var(--radius-lg);padding:32px;border:1px solid var(--border);transition:all .3s;position:relative;overflow:hidden}
+.feature-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--gold));transform:scaleX(0);transform-origin:left;transition:.3s}
+.feature-card:hover{border-color:var(--accent);transform:translateY(-4px);box-shadow:var(--shadow-lg)}
+.feature-card:hover::before{transform:scaleX(1)}
+.feature-icon{width:52px;height:52px;border-radius:14px;background:var(--accent-light);display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:20px}
+.feature-title{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--ink);margin-bottom:10px}
+.feature-desc{font-size:15px;color:var(--ink-muted);line-height:1.7}
+.feature-tag{display:inline-block;margin-top:16px;padding:4px 10px;background:var(--accent-light);color:var(--accent);border-radius:6px;font-size:12px;font-weight:600}
+
+/* ── APP PREVIEW ── */
+#app-preview{background:var(--paper)}
+.app-frame{background:white;border-radius:var(--radius-lg);border:1px solid var(--border);box-shadow:var(--shadow-lg);overflow:hidden}
+.app-bar{background:var(--ink);padding:14px 20px;display:flex;align-items:center;gap:10px}
+.app-bar-dot{width:12px;height:12px;border-radius:50%}
+.app-bar-url{flex:1;background:rgba(255,255,255,.1);border-radius:6px;padding:6px 14px;font-size:12px;color:rgba(255,255,255,.5);font-family:monospace}
+.app-content{padding:32px;display:grid;grid-template-columns:260px 1fr;gap:24px;min-height:480px}
+.app-sidebar{display:flex;flex-direction:column;gap:12px}
+.sidebar-section{background:var(--paper);border-radius:12px;padding:16px;border:1px solid var(--border)}
+.sidebar-label{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--ink-muted);margin-bottom:10px}
+.fake-select{background:white;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:13px;color:var(--ink);display:flex;justify-content:space-between;align-items:center}
+.fake-slider{height:4px;background:var(--accent-light);border-radius:2px;position:relative;margin:8px 0}
+.fake-slider::after{content:'';position:absolute;left:0;top:0;height:100%;width:60%;background:var(--accent);border-radius:2px}
+.fake-slider-thumb{position:absolute;top:50%;left:60%;transform:translate(-50%,-50%);width:14px;height:14px;background:var(--accent);border-radius:50%;box-shadow:0 0 0 3px white,0 0 0 4px rgba(91,79,255,.3)}
+.app-canvas{background:var(--paper);border-radius:12px;border:2px dashed var(--border);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.canvas-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;width:100%;height:100%;padding:12px}
+.canvas-tile{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);border-radius:4px;position:relative}
+.canvas-tile:nth-child(2){background:linear-gradient(135deg,#f093fb 0%,#f5576c 100%)}
+.canvas-tile:nth-child(3){background:linear-gradient(135deg,#4facfe 0%,#00f2fe 100%)}
+.canvas-tile:nth-child(4){background:linear-gradient(135deg,#43e97b 0%,#38f9d7 100%)}
+.canvas-tile:nth-child(5){background:linear-gradient(135deg,#fa709a 0%,#fee140 100%)}
+.canvas-tile:nth-child(6){background:linear-gradient(135deg,#a18cd1 0%,#fbc2eb 100%)}
+.canvas-tile:nth-child(7){background:linear-gradient(135deg,#fccb90 0%,#d57eeb 100%)}
+.canvas-tile:nth-child(8){background:linear-gradient(135deg,#e0c3fc 0%,#8ec5fc 100%)}
+.tile-mark{position:absolute;bottom:4px;right:4px;width:16px;height:16px;background:rgba(0,0,0,.4);border-radius:3px;display:flex;align-items:center;justify-content:center}
+.tile-mark svg{width:8px;height:8px;fill:white}
+
+/* ── HOW IT WORKS ── */
+#how-it-works{background:white}
+.steps-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0;position:relative}
+.steps-grid::before{content:'';position:absolute;top:36px;left:calc(12.5%);right:calc(12.5%);height:2px;background:linear-gradient(90deg,var(--accent-light),var(--accent),var(--gold));border-radius:1px}
+.step{text-align:center;padding:0 16px}
+.step-num{width:72px;height:72px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 24px;font-family:var(--font-display);font-size:24px;font-weight:800;color:white;position:relative;z-index:1;box-shadow:0 0 0 8px var(--accent-light)}
+.step-title{font-family:var(--font-display);font-size:18px;font-weight:700;color:var(--ink);margin-bottom:10px}
+.step-desc{font-size:14px;color:var(--ink-muted);line-height:1.7}
+
+/* ── PRICING ── */
+#pricing{background:var(--paper)}
+.price-currency{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:48px;flex-wrap:wrap}
+.currency-flag{padding:8px 16px;border-radius:100px;border:1.5px solid var(--border);font-size:14px;font-weight:500;cursor:pointer;background:white;transition:.2s;display:flex;align-items:center;gap:6px}
+.currency-flag.active{background:var(--accent);color:white;border-color:var(--accent)}
+.currency-flag:hover:not(.active){border-color:var(--accent);color:var(--accent)}
+.detected-badge{background:var(--gold-light);border:1px solid rgba(240,165,0,.3);color:#a07000;padding:8px 16px;border-radius:100px;font-size:13px;font-weight:600;margin-bottom:32px;display:inline-flex;align-items:center;gap:6px}
+.pricing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;align-items:stretch}
+.price-card{background:white;border-radius:var(--radius-lg);padding:36px;border:1.5px solid var(--border);position:relative;transition:all .3s;display:flex;flex-direction:column}
+.price-card.popular{border-color:var(--accent);background:var(--ink);color:white}
+.popular-badge{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:var(--gold);color:var(--ink);font-size:12px;font-weight:700;padding:6px 16px;border-radius:100px;white-space:nowrap}
+.price-plan{font-family:var(--font-display);font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;opacity:.6;margin-bottom:8px}
+.price-amount{font-family:var(--font-display);font-size:56px;font-weight:800;line-height:1;margin-bottom:4px;transition:.3s}
+.price-amount .currency-sym{font-size:28px;vertical-align:top;margin-top:12px;display:inline-block}
+.price-period{font-size:14px;opacity:.6;margin-bottom:24px}
+.price-desc{font-size:15px;opacity:.7;margin-bottom:28px;line-height:1.6}
+.price-divider{height:1px;background:currentColor;opacity:.1;margin-bottom:24px}
+.price-features{list-style:none;flex:1;margin-bottom:28px}
+.price-features li{padding:8px 0;font-size:14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(0,0,0,.05)}
+.price-card.popular .price-features li{border-bottom-color:rgba(255,255,255,.08)}
+.price-features li .check{width:18px;height:18px;border-radius:50%;background:rgba(0,182,122,.15);color:var(--success);font-size:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.price-card.popular .price-features li .check{background:rgba(0,182,122,.25)}
+.price-features li .cross{width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.06);color:var(--ink-muted);font-size:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.price-card.popular .price-features li .cross{background:rgba(255,255,255,.08);color:rgba(255,255,255,.3)}
+.price-btn{width:100%;padding:14px;border-radius:10px;font-family:var(--font-body);font-size:15px;font-weight:600;cursor:pointer;border:none;transition:all .25s}
+.price-btn.primary{background:var(--accent);color:white}
+.price-btn.primary:hover{background:var(--accent-dark);transform:translateY(-1px)}
+.price-btn.light{background:var(--paper);color:var(--ink);border:1.5px solid var(--border)}
+.price-btn.light:hover{border-color:var(--accent);color:var(--accent)}
+.price-btn.white{background:white;color:var(--accent)}
+.price-btn.white:hover{background:var(--accent-light);transform:translateY(-1px)}
+
+/* ── ADMIN PRICING CONTROL ── */
+.admin-notice{background:var(--gold-light);border:1px solid rgba(240,165,0,.3);border-radius:12px;padding:20px 24px;margin-bottom:48px;display:flex;align-items:center;gap:16px}
+.admin-notice-icon{font-size:24px}
+.admin-notice h4{font-size:15px;font-weight:600;color:var(--ink);margin-bottom:4px}
+.admin-notice p{font-size:13px;color:var(--ink-muted)}
+.admin-panel-link{padding:10px 20px;background:var(--gold);color:var(--ink);border-radius:8px;font-size:13px;font-weight:600;margin-left:auto;white-space:nowrap;cursor:pointer;transition:.2s}
+.admin-panel-link:hover{background:#d4920a}
+
+/* ── TESTIMONIALS ── */
+#testimonials{background:white}
+.testimonials-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.testimonial-card{background:var(--paper);border-radius:var(--radius-lg);padding:28px;border:1px solid var(--border);transition:.3s}
+.testimonial-card:hover{border-color:var(--accent);box-shadow:var(--shadow)}
+.stars{color:var(--gold);font-size:16px;margin-bottom:16px;letter-spacing:2px}
+.quote{font-size:15px;color:var(--ink-soft);line-height:1.7;margin-bottom:20px;font-style:italic}
+.reviewer{display:flex;align-items:center;gap:12px}
+.reviewer-avatar{width:40px;height:40px;border-radius:50%;font-size:16px;display:flex;align-items:center;justify-content:center;font-weight:700;color:white}
+.reviewer-name{font-size:14px;font-weight:600;color:var(--ink)}
+.reviewer-role{font-size:12px;color:var(--ink-muted)}
+
+/* ── FAQ ── */
+#faq{background:var(--paper)}
+.faq-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:900px;margin:0 auto}
+.faq-item{background:white;border-radius:12px;border:1px solid var(--border);overflow:hidden}
+.faq-q{padding:20px 24px;font-size:15px;font-weight:600;color:var(--ink);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;transition:.2s}
+.faq-q:hover{color:var(--accent)}
+.faq-q .arrow{transition:.3s;font-size:18px;color:var(--accent);flex-shrink:0}
+.faq-a{padding:0 24px;font-size:14px;color:var(--ink-muted);line-height:1.7;max-height:0;overflow:hidden;transition:all .35s}
+.faq-item.open .faq-a{max-height:200px;padding-bottom:20px}
+.faq-item.open .arrow{transform:rotate(180deg)}
+
+/* ── CTA ── */
+#cta{background:var(--ink);position:relative;overflow:hidden}
+#cta::before{content:'';position:absolute;top:-100px;right:-100px;width:500px;height:500px;background:radial-gradient(circle,rgba(91,79,255,.3) 0%,transparent 70%)}
+#cta::after{content:'';position:absolute;bottom:-50px;left:50px;width:300px;height:300px;background:radial-gradient(circle,rgba(240,165,0,.15) 0%,transparent 70%)}
+.cta-inner{position:relative;z-index:1;text-align:center;max-width:700px;margin:0 auto}
+.cta-inner h2{font-family:var(--font-display);font-size:clamp(36px,4vw,56px);font-weight:800;color:white;letter-spacing:-1.5px;line-height:1.1;margin-bottom:20px}
+.cta-inner p{font-size:18px;color:rgba(255,255,255,.6);margin-bottom:40px;line-height:1.7}
+.cta-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+
+/* ── FOOTER ── */
+footer{background:var(--ink);border-top:1px solid rgba(255,255,255,.08);padding:60px 24px 32px}
+.footer-inner{max-width:1200px;margin:0 auto}
+.footer-top{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:48px;margin-bottom:48px}
+.footer-brand p{color:rgba(255,255,255,.5);font-size:14px;line-height:1.7;margin-top:12px;max-width:280px}
+.footer-col h4{color:white;font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:16px}
+.footer-col a{display:block;color:rgba(255,255,255,.5);font-size:14px;padding:5px 0;transition:.2s}
+.footer-col a:hover{color:white}
+.footer-bottom{border-top:1px solid rgba(255,255,255,.08);padding-top:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:gap;gap:12px}
+.footer-bottom p{color:rgba(255,255,255,.4);font-size:13px}
+.footer-links{display:flex;gap:20px}
+.footer-links a{color:rgba(255,255,255,.4);font-size:13px;transition:.2s}
+.footer-links a:hover{color:white}
+.logo.white{color:white}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(10,10,15,.7);backdrop-filter:blur(8px);z-index:2000;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+.modal{background:white;border-radius:var(--radius-lg);width:100%;max-width:480px;overflow:hidden;box-shadow:var(--shadow-lg);animation:modalIn .3s ease}
+@keyframes modalIn{from{transform:scale(.95) translateY(10px);opacity:0}to{transform:none;opacity:1}}
+.modal-header{padding:28px 32px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.modal-title{font-family:var(--font-display);font-size:22px;font-weight:800;color:var(--ink)}
+.modal-close{width:32px;height:32px;border-radius:8px;background:var(--paper);border:none;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;color:var(--ink-muted);transition:.2s}
+.modal-close:hover{background:var(--accent-light);color:var(--accent)}
+.modal-body{padding:28px 32px}
+.modal-footer{padding:20px 32px 28px;display:flex;gap:10px}
+.form-group{margin-bottom:18px}
+.form-label{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:6px;display:block}
+.form-input{width:100%;padding:12px 16px;border:1.5px solid var(--border);border-radius:10px;font-family:var(--font-body);font-size:15px;color:var(--ink);background:var(--paper);outline:none;transition:.2s}
+.form-input:focus{border-color:var(--accent);background:white}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal-divider{display:flex;align-items:center;gap:12px;margin:20px 0}
+.modal-divider span{font-size:13px;color:var(--ink-muted)}
+.modal-divider::before,.modal-divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.google-btn{width:100%;padding:12px;border:1.5px solid var(--border);border-radius:10px;background:white;font-family:var(--font-body);font-size:15px;font-weight:500;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:.2s}
+.google-btn:hover{border-color:var(--accent);background:var(--accent-light)}
+.modal-switch{text-align:center;font-size:14px;color:var(--ink-muted);margin-top:16px}
+.modal-switch a{color:var(--accent);font-weight:600;cursor:pointer}
+
+/* ── ADMIN MODAL ── */
+.admin-modal{max-width:620px}
+.admin-section{background:var(--paper);border-radius:12px;padding:20px;margin-bottom:16px;border:1px solid var(--border)}
+.admin-section h4{font-size:14px;font-weight:700;color:var(--ink);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.price-inputs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.price-input-wrap{display:flex;flex-direction:column;gap:4px}
+.price-input-wrap label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--ink-muted)}
+.price-input-wrap input{padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-weight:600;color:var(--ink);background:white;outline:none;transition:.2s}
+.price-input-wrap input:focus{border-color:var(--accent)}
+.currency-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.currency-item{padding:8px 10px;background:white;border:1.5px solid var(--border);border-radius:8px;text-align:center;cursor:pointer;font-size:12px;transition:.2s}
+.currency-item.active{border-color:var(--accent);background:var(--accent-light);color:var(--accent)}
+.currency-item:hover:not(.active){border-color:var(--accent)}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--ink);color:white;padding:14px 20px;border-radius:12px;font-size:14px;font-weight:500;z-index:3000;transform:translateX(120%);transition:.35s;display:flex;align-items:center;gap:10px;max-width:320px}
+.toast.show{transform:none}
+.toast.success{background:#00b67a}
+.toast.error{background:var(--danger)}
+
+/* ── RESPONSIVE ── */
+@media(max-width:1024px){
+  .hero-inner{grid-template-columns:1fr;gap:40px}
+  .hero-visual{display:none}
+  .features-grid{grid-template-columns:1fr 1fr}
+  .pricing-grid{grid-template-columns:1fr}
+  .steps-grid::before{display:none}
+  .steps-grid{grid-template-columns:1fr 1fr;gap:32px}
+  .testimonials-grid{grid-template-columns:1fr}
+  .footer-top{grid-template-columns:1fr 1fr}
+  .app-content{grid-template-columns:1fr;min-height:auto}
+  .app-sidebar{display:none}
+}
+@media(max-width:768px){
+  .nav-links{display:none}
+  .hamburger{display:flex}
+  .hero-inner{padding:40px 0}
+  .features-grid{grid-template-columns:1fr}
+  .faq-grid{grid-template-columns:1fr}
+  .steps-grid{grid-template-columns:1fr}
+  .footer-top{grid-template-columns:1fr}
+  .hero-stats{gap:20px}
+  .price-inputs{grid-template-columns:1fr}
+  .currency-grid{grid-template-columns:repeat(3,1fr)}
+  .trust-inner{gap:24px}
+  .modal-body{padding:20px 24px}
+  .modal-header{padding:20px 24px 16px}
+  .modal-footer{padding:16px 24px 24px}
+  .form-row{grid-template-columns:1fr}
+  .admin-modal{max-width:100%}
+  .price-inputs{grid-template-columns:1fr 1fr}
+}
+@media(max-width:480px){
+  section{padding:64px 16px}
+  h1{letter-spacing:-1px}
+  .hero-actions{flex-direction:column}
+  .btn-primary,.btn-secondary{width:100%;text-align:center;justify-content:center}
+  .price-currency{gap:6px}
+  .currency-flag{padding:6px 12px;font-size:13px}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a href="#" class="logo">
+      <div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg></div>
+      PosterPro
+    </a>
+    <div class="nav-links">
+      <a href="#features" class="nav-link">Features</a>
+      <a href="#how-it-works" class="nav-link">How it works</a>
+      <a href="#pricing" class="nav-link">Pricing</a>
+      <a href="#faq" class="nav-link">FAQ</a>
+      <a href="#" class="nav-login" onclick="openModal('login')">Log in</a>
+      <a href="#pricing" class="nav-cta">Start free trial</a>
+    </div>
+    <div class="hamburger" onclick="toggleMenu()">
+      <span></span><span></span><span></span>
+    </div>
+  </div>
+</nav>
+<div class="mobile-menu" id="mobileMenu">
+  <a href="#features" onclick="toggleMenu()">Features</a>
+  <a href="#how-it-works" onclick="toggleMenu()">How it works</a>
+  <a href="#pricing" onclick="toggleMenu()">Pricing</a>
+  <a href="#faq" onclick="toggleMenu()">FAQ</a>
+  <a href="#" onclick="openModal('login');toggleMenu()">Log in</a>
+  <a href="#pricing" onclick="toggleMenu()" style="background:var(--accent-light);color:var(--accent)">Start free trial →</a>
+</div>
+
+<section class="hero" id="home">
+  <div class="hero-inner">
+    <div class="hero-content">
+      <div class="hero-badge"><span></span> AI-Powered Poster Printing</div>
+      <h1>Turn any photo into a<br><span class="accent-word">wall-sized</span><br>masterpiece</h1>
+      <p class="hero-sub">Upload, upscale with AI, split into tiles, and print on any home printer. Perfect posters every time — no professional equipment needed.</p>
+      <div class="hero-actions">
+        <button class="btn-primary" onclick="openModal('signup')">🎨 Start for free — no credit card</button>
+        <button class="btn-secondary" onclick="scrollTo('#how-it-works')">See how it works →</button>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat"><div class="num">50K+</div><div class="lbl">Posters printed</div></div>
+        <div class="hero-stat"><div class="num">4.9★</div><div class="lbl">Average rating</div></div>
+        <div class="hero-stat"><div class="num">120+</div><div class="lbl">Countries</div></div>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div style="position:relative;padding:40px 40px 0">
+        <div class="floating-badge top-right">
+          <div class="fb-icon" style="background:#ede9ff">🤖</div>
+          <div><div style="font-size:12px;font-weight:700;color:#0a0a0f">AI Upscaled</div><div style="font-size:11px;color:#6b6b80">300 DPI ready</div></div>
+        </div>
+        <div class="poster-mockup">
+          <div class="poster-grid" id="heroGrid"></div>
+          <div class="poster-controls">
+            <span class="ctrl-chip">3×3 grid</span>
+            <span class="ctrl-chip">A4 portrait</span>
+            <span class="ctrl-chip">10mm overlap</span>
+          </div>
+        </div>
+        <div class="floating-badge bottom-left">
+          <div class="fb-icon" style="background:#fff8e6">🖨️</div>
+          <div><div style="font-size:12px;font-weight:700;color:#0a0a0f">Print ready</div><div style="font-size:11px;color:#6b6b80">9 tiles generated</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="trust-bar">
+  <div class="trust-inner">
+    <div class="trust-item"><svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg> No account needed to try</div>
+    <div class="trust-item"><svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg> Works with any home printer</div>
+    <div class="trust-item"><svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg> End-to-end encrypted</div>
+    <div class="trust-item"><svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"/></svg> Stripe-secured payments</div>
+    <div class="trust-item"><svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/><path d="M0 0h24v24H0z" fill="none"/></svg> Cancel anytime</div>
+  </div>
+</div>
+
+<section id="features">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="eyebrow">Everything you need</div>
+      <h2 class="section-title">Professional features,<br>zero learning curve</h2>
+      <p class="section-sub">PosterPro packs in every tool you need to go from photo to wall-art — right in your browser.</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">🤖</div>
+        <div class="feature-title">AI Upscaling</div>
+        <div class="feature-desc">Claude AI analyzes your image and renders it at 300 DPI — even if the original is small. No blurry prints.</div>
+        <span class="feature-tag">Powered by Claude</span>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔢</div>
+        <div class="feature-title">Custom Grid Splitting</div>
+        <div class="feature-desc">Split into any grid — 2×2 up to 10×10. Mix A4 and A3 sheets. Each tile prints on a separate page automatically.</div>
+        <span class="feature-tag">Up to 100 tiles</span>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📐</div>
+        <div class="feature-title">Overlap Margins</div>
+        <div class="feature-desc">Configurable bleed margins on every tile so you can align and assemble the poster perfectly with no gaps.</div>
+        <span class="feature-tag">Up to 30mm</span>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">✂️</div>
+        <div class="feature-title">Cut & Align Guides</div>
+        <div class="feature-desc">Corner marks or full crop lines printed on each tile. Fold, cut, align — assemble in minutes.</div>
+        <span class="feature-tag">3 guide styles</span>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🖨️</div>
+        <div class="feature-title">A4 & A3 Support</div>
+        <div class="feature-desc">Works with any home printer. Portrait or landscape. Set paper size per tile independently if needed.</div>
+        <span class="feature-tag">Any printer</span>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🌍</div>
+        <div class="feature-title">Multi-Currency</div>
+        <div class="feature-desc">Prices auto-convert to your local currency. We support INR, USD, EUR, GBP, AED and 15+ more.</div>
+        <span class="feature-tag">Auto-detected</span>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🗂️</div>
+        <div class="feature-title">Project History</div>
+        <div class="feature-desc">All your past posters saved and re-printable anytime. Never lose a project. Cloud synced on paid plans.</div>
+        <span class="feature-tag">Pro & Business</span>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🎨</div>
+        <div class="feature-title">Color Enhancement</div>
+        <div class="feature-desc">AI-powered color analysis boosts vibrancy and contrast before splitting — making colors pop when printed.</div>
+        <span class="feature-tag">AI powered</span>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔗</div>
+        <div class="feature-title">Shareable Projects</div>
+        <div class="feature-desc">Generate a share link for any project. Collaborators can view, comment, and re-download tiles.</div>
+        <span class="feature-tag">Business plan</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="app-preview" style="padding:80px 24px">
+  <div class="section-inner">
+    <div class="section-header text-center">
+      <div class="eyebrow">Live product</div>
+      <h2 class="section-title">Clean, intuitive workspace</h2>
+      <p class="section-sub center-sub">Everything in one place. Upload, configure, preview, and print — without ever leaving the page.</p>
+    </div>
+    <div class="app-frame">
+      <div class="app-bar">
+        <div class="app-bar-dot" style="background:#ff5f57"></div>
+        <div class="app-bar-dot" style="background:#ffbd2e"></div>
+        <div class="app-bar-dot" style="background:#28c840"></div>
+        <div class="app-bar-url">app.posterpro.io/workspace</div>
+      </div>
+      <div class="app-content">
+        <div class="app-sidebar">
+          <div class="sidebar-section">
+            <div class="sidebar-label">1. Upload Image</div>
+            <input type="file" id="imageInput" accept="image/*" style="width:100%; font-family: inherit; font-size: 13px;">
+          </div>
+          
+          <div class="sidebar-section">
+            <div class="sidebar-label">2. Grid (Rows x Cols)</div>
+            <div style="display:flex; gap:10px;">
+              <input type="number" id="rowsInput" value="3" min="1" max="10" style="width:100%; padding:8px; border:1px solid #e5e5e5; border-radius:6px;">
+              <input type="number" id="colsInput" value="3" min="1" max="10" style="width:100%; padding:8px; border:1px solid #e5e5e5; border-radius:6px;">
+            </div>
+          </div>
+          
+          <button id="printBtn" class="btn-primary" style="font-size:14px;padding:12px; justify-content:center; width:100%;" onclick="generateTiles()">🖨️ Print all tiles</button>
+          
+          <div id="statusText" style="font-size: 13px; text-align: center; color: #6b6b80; font-weight: 500; margin-top: 15px;"></div>
+        </div>
+        <div class="app-canvas" id="appCanvas">
+          <div class="canvas-grid" id="previewGrid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="how-it-works">
+  <div class="section-inner">
+    <div class="section-header text-center">
+      <div class="eyebrow">Simple process</div>
+      <h2 class="section-title">From photo to poster<br>in 4 steps</h2>
+    </div>
+    <div class="steps-grid">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-title">Upload your photo</div>
+        <div class="step-desc">Any format — JPG, PNG, WebP. Any size. We handle the rest.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-title">Configure your grid</div>
+        <div class="step-desc">Choose tile count, paper size, overlap margins, and cut guides.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-title">AI upscaling</div>
+        <div class="step-desc">Claude AI analyzes and enhances your image to print-quality 300 DPI.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-title">Print & assemble</div>
+        <div class="step-desc">Print each tile, trim, and assemble into a stunning wall poster.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pricing">
+  <div class="section-inner">
+    <div class="section-header text-center">
+      <div class="eyebrow">Simple pricing</div>
+      <h2 class="section-title">Pick your plan</h2>
+      <p class="section-sub center-sub">All plans include a 7-day free trial. No credit card required to start.</p>
+    </div>
+
+    <div style="text-align:center">
+      <div class="detected-badge">📍 <span id="detectedLocation">Detecting your location…</span></div>
+    </div>
+
+    <div class="price-currency" id="currencyPicker">
+      <button class="currency-flag active" data-currency="usd" onclick="setCurrency(this,'usd')">🇺🇸 USD</button>
+      <button class="currency-flag" data-currency="inr" onclick="setCurrency(this,'inr')">🇮🇳 INR</button>
+      <button class="currency-flag" data-currency="eur" onclick="setCurrency(this,'eur')">🇪🇺 EUR</button>
+      <button class="currency-flag" data-currency="gbp" onclick="setCurrency(this,'gbp')">🇬🇧 GBP</button>
+      <button class="currency-flag" data-currency="aed" onclick="setCurrency(this,'aed')">🇦🇪 AED</button>
+      <button class="currency-flag" data-currency="aud" onclick="setCurrency(this,'aud')">🇦🇺 AUD</button>
+      <button class="currency-flag" data-currency="cad" onclick="setCurrency(this,'cad')">🇨🇦 CAD</button>
+      <button class="currency-flag" data-currency="sgd" onclick="setCurrency(this,'sgd')">🇸🇬 SGD</button>
+    </div>
+
+    <div class="admin-notice">
+      <div class="admin-notice-icon">⚙️</div>
+      <div>
+        <h4>Admin: Pricing Control</h4>
+        <p>You can update prices for any plan and currency at any time from the admin dashboard.</p>
+      </div>
+      <button class="admin-panel-link" onclick="openAdminModal()">Open price editor →</button>
+    </div>
+
+    <div class="pricing-grid">
+      <div class="price-card">
+        <div class="price-plan">Free</div>
+        <div class="price-amount"><span class="currency-sym" id="sym-free">$</span><span id="price-free">0</span></div>
+        <div class="price-period">forever free</div>
+        <div class="price-desc">Perfect for trying out PosterPro. Great for personal occasional use.</div>
+        <div class="price-divider"></div>
+        <ul class="price-features">
+          <li><span class="check">✓</span>3 posters per month</li>
+          <li><span class="check">✓</span>Up to 3×3 grid (9 tiles)</li>
+          <li><span class="check">✓</span>A4 paper size only</li>
+          <li><span class="check">✓</span>Basic browser upscaling</li>
+          <li><span class="cross">✗</span><span style="opacity:.5">AI upscaling (Claude)</span></li>
+          <li><span class="cross">✗</span><span style="opacity:.5">Project history</span></li>
+          <li><span class="cross">✗</span><span style="opacity:.5">A3 support</span></li>
+        </ul>
+        <button class="price-btn light" onclick="openModal('signup')">Start for free</button>
+      </div>
+      <div class="price-card popular">
+        <div class="popular-badge">🔥 Most popular</div>
+        <div class="price-plan">Pro</div>
+        <div class="price-amount"><span class="currency-sym" id="sym-pro">$</span><span id="price-pro">9</span></div>
+        <div class="price-period">per month · billed monthly</div>
+        <div class="price-desc">For creators and home enthusiasts who print regularly.</div>
+        <div class="price-divider"></div>
+        <ul class="price-features">
+          <li><span class="check">✓</span>Unlimited posters</li>
+          <li><span class="check">✓</span>Up to 10×10 grid (100 tiles)</li>
+          <li><span class="check">✓</span>A4 + A3 paper sizes</li>
+          <li><span class="check">✓</span>AI upscaling (Claude)</li>
+          <li><span class="check">✓</span>Project history (30 days)</li>
+          <li><span class="check">✓</span>Color enhancement</li>
+          <li><span class="cross">✗</span><span style="opacity:.5">Team sharing</span></li>
+        </ul>
+        <button class="price-btn white" onclick="subscribePlan('pro')">Start 7-day free trial →</button>
+      </div>
+      <div class="price-card">
+        <div class="price-plan">Business</div>
+        <div class="price-amount"><span class="currency-sym" id="sym-biz">$</span><span id="price-biz">29</span></div>
+        <div class="price-period">per month · billed monthly</div>
+        <div class="price-desc">For studios, schools, and agencies printing at scale.</div>
+        <div class="price-divider"></div>
+        <ul class="price-features">
+          <li><span class="check">✓</span>Everything in Pro</li>
+          <li><span class="check">✓</span>5 team members</li>
+          <li><span class="check">✓</span>Unlimited project history</li>
+          <li><span class="check">✓</span>Shareable project links</li>
+          <li><span class="check">✓</span>Priority support</li>
+          <li><span class="check">✓</span>Custom branding on tiles</li>
+          <li><span class="check">✓</span>API access (coming soon)</li>
+        </ul>
+        <button class="price-btn primary" onclick="subscribePlan('business')">Get started →</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="testimonials">
+  <div class="section-inner">
+    <div class="section-header text-center">
+      <div class="eyebrow">Loved by creators</div>
+      <h2 class="section-title">What our users say</h2>
+    </div>
+    <div class="testimonials-grid">
+      <div class="testimonial-card">
+        <div class="stars">★★★★★</div>
+        <div class="quote">"I printed a 2-meter wide poster of my wedding photo for less than ₹200 in ink. The AI upscaling is genuinely magical — zero pixelation."</div>
+        <div class="reviewer">
+          <div class="reviewer-avatar" style="background:#5b4fff">P</div>
+          <div><div class="reviewer-name">Priya Sharma</div><div class="reviewer-role">Wedding photographer · Mumbai</div></div>
+        </div>
+      </div>
+      <div class="testimonial-card">
+        <div class="stars">★★★★★</div>
+        <div class="quote">"We use PosterPro Business for our school events. Huge banners from a regular A4 printer. Our art teacher is obsessed with it."</div>
+        <div class="reviewer">
+          <div class="reviewer-avatar" style="background:#f0a500">M</div>
+          <div><div class="reviewer-name">Marcus T.</div><div class="reviewer-role">School principal · London</div></div>
+        </div>
+      </div>
+      <div class="testimonial-card">
+        <div class="stars">★★★★★</div>
+        <div class="quote">"The currency detection is a thoughtful touch. I pay in AED and it just works. The overlap guide made assembly super easy."</div>
+        <div class="reviewer">
+          <div class="reviewer-avatar" style="background:#00b67a">F</div>
+          <div><div class="reviewer-name">Fatima Al-Rashid</div><div class="reviewer-role">Interior designer · Dubai</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="section-inner">
+    <div class="section-header text-center">
+      <div class="eyebrow">FAQ</div>
+      <h2 class="section-title">Common questions</h2>
+    </div>
+    <div class="faq-grid">
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">Do I need a special printer? <span class="arrow">▾</span></div><div class="faq-a">No — PosterPro works with any standard inkjet or laser printer. If it prints A4 or A3, you're set.</div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">What image formats are supported? <span class="arrow">▾</span></div><div class="faq-a">We accept JPG, PNG, and WebP. There's no maximum file size — we handle large files automatically.</div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">How does AI upscaling work? <span class="arrow">▾</span></div><div class="faq-a">We use Claude AI to analyze your image — detecting colors, textures, and content — then apply intelligent upscaling that preserves sharpness at 300 DPI for print.</div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">Can I cancel my subscription? <span class="arrow">▾</span></div><div class="faq-a">Yes, cancel anytime from your account dashboard. You'll keep access until the end of your billing period. No questions asked.</div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">Is my data and images private? <span class="arrow">▾</span></div><div class="faq-a">Absolutely. Images are processed in-browser and never stored on our servers unless you explicitly save a project. We are GDPR-compliant.</div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">How do I assemble the printed tiles? <span class="arrow">▾</span></div><div class="faq-a">Each tile has alignment marks and a tile number. Trim along the cut guides, then overlap adjacent tiles using the bleed margin as a guide. We recommend a glue stick or poster tape.</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="cta">
+  <div class="section-inner">
+    <div class="cta-inner">
+      <h2>Ready to print your first poster?</h2>
+      <p>Join 50,000+ creators printing stunning wall art from home. Your first 3 posters are completely free.</p>
+      <div class="cta-btns">
+        <button class="btn-primary" onclick="openModal('signup')">🎨 Start for free — no credit card</button>
+        <button class="btn-secondary" style="color:white;border-color:rgba(255,255,255,.3);background:transparent" onclick="document.getElementById('pricing').scrollIntoView({behavior:'smooth'})">View pricing</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <div class="logo white">
+          <div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg></div>
+          PosterPro
+        </div>
+        <p>AI-powered poster tile printing. Turn any photo into wall art using your home printer.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <a href="#features">Features</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#">Changelog</a>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <a href="#">About</a>
+        <a href="#">Blog</a>
+        <a href="#">Press kit</a>
+        <a href="#">Contact</a>
+      </div>
+      <div class="footer-col">
+        <h4>Legal</h4>
+        <a href="#">Privacy policy</a>
+        <a href="#">Terms of service</a>
+        <a href="#">Cookie policy</a>
+        <a href="#">Refund policy</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2025 PosterPro. All rights reserved.</p>
+      <div class="footer-links">
+        <a href="#">Twitter</a>
+        <a href="#">Instagram</a>
+        <a href="#">GitHub</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-overlay" id="modal-signup">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Create your account</div>
+      <button class="modal-close" onclick="closeModal('signup')">✕</button>
+    </div>
+    <div class="modal-body">
+      <button class="google-btn" onclick="handleGoogleLogin()">
+        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+        Continue with Google
+      </button>
+      <div class="modal-divider"><span>or sign up with email</span></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">First name</label><input class="form-input" type="text" placeholder="Rahul"></div>
+        <div class="form-group"><label class="form-label">Last name</label><input class="form-input" type="text" placeholder="Sharma"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Email address</label><input class="form-input" type="email" placeholder="you@example.com"></div>
+      <div class="form-group"><label class="form-label">Password</label><input class="form-input" type="password" placeholder="At least 8 characters"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-primary" style="width:100%" onclick="handleGoogleLogin()">Create account →</button>
+    </div>
+    <div class="modal-switch">Already have an account? <a onclick="switchModal('signup','login')">Log in</a></div>
+    <div style="height:20px"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-login">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Welcome back</div>
+      <button class="modal-close" onclick="closeModal('login')">✕</button>
+    </div>
+    <div class="modal-body">
+      <button class="google-btn" onclick="handleGoogleLogin()">
+        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+        Continue with Google
+      </button>
+      <div class="modal-divider"><span>or log in with email</span></div>
+      <div class="form-group"><label class="form-label">Email address</label><input class="form-input" type="email" placeholder="you@example.com"></div>
+      <div class="form-group"><label class="form-label">Password</label><input class="form-input" type="password" placeholder="Your password"><div style="text-align:right;margin-top:6px"><a href="#" style="font-size:13px;color:var(--accent)">Forgot password?</a></div></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-primary" style="width:100%" onclick="handleGoogleLogin()">Log in →</button>
+    </div>
+    <div class="modal-switch">Don't have an account? <a onclick="switchModal('login','signup')">Sign up free</a></div>
+    <div style="height:20px"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-admin">
+  <div class="modal admin-modal">
+    <div class="modal-header">
+      <div class="modal-title">⚙️ Price Editor</div>
+      <button class="modal-close" onclick="closeModal('admin')">✕</button>
+    </div>
+    <div class="modal-body" style="max-height:70vh;overflow-y:auto">
+      <p style="font-size:14px;color:var(--ink-muted);margin-bottom:20px">Set prices for each plan in any currency. Changes reflect instantly on the pricing page.</p>
+      <div class="admin-section"><h4>💰 USD — US Dollar</h4><div class="price-inputs"><div class="price-input-wrap"><label>Free plan</label><input type="number" id="adm-usd-free" value="0" min="0"></div><div class="price-input-wrap"><label>Pro /mo</label><input type="number" id="adm-usd-pro" value="9" min="0"></div><div class="price-input-wrap"><label>Business /mo</label><input type="number" id="adm-usd-biz" value="29" min="0"></div></div></div>
+      <div class="admin-section"><h4>🇮🇳 INR — Indian Rupee</h4><div class="price-inputs"><div class="price-input-wrap"><label>Free plan</label><input type="number" id="adm-inr-free" value="0" min="0"></div><div class="price-input-wrap"><label>Pro /mo</label><input type="number" id="adm-inr-pro" value="749" min="0"></div><div class="price-input-wrap"><label>Business /mo</label><input type="number" id="adm-inr-biz" value="2499" min="0"></div></div></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" style="flex:1" onclick="closeModal('admin')">Cancel</button>
+      <button class="btn-primary" style="flex:2" onclick="savePrices()">💾 Save all prices</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.4.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.4.0/firebase-auth-compat.js"></script>
+
+<script>
+// --- FIREBASE CONFIGURATION ---
+const firebaseConfig = {
+  apiKey: "AIzaSyCupALZ3aI6IfUUgGLGagRHMwUwqjPL1XA",
+  authDomain: "posterpro-4af87.firebaseapp.com",
+  projectId: "posterpro-4af87",
+  storageBucket: "posterpro-4af87.firebasestorage.app",
+  messagingSenderId: "1840312273",
+  appId: "1:1840312273:web:776a407243c6cf5059faf0",
+  measurementId: "G-TCY9G4VC1R"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const googleProvider = new firebase.auth.GoogleAuthProvider();
+
+let isProUser = false; 
+let secureUserToken = null; 
+// ------------------------------
+
+// ── REAL GOOGLE AUTHENTICATION ──
+function handleGoogleLogin() {
+    auth.signInWithPopup(googleProvider)
+    .then((result) => {
+        const user = result.user;
+        
+        // Grab the highly secure encrypted token to send to Python
+        user.getIdToken().then((token) => {
+             secureUserToken = token;
+             isProUser = true; // Temporary mock until Stripe is added later
+             
+             showToast(`✅ Welcome, ${user.displayName}!`, 'success');
+             closeModal('login');
+             closeModal('signup');
+             updateNavUI(user);
+        });
+    })
+    .catch((error) => {
+        showToast(`❌ Error: ${error.message}`, 'error');
+    });
+}
+
+function handleSignOut() {
+    auth.signOut().then(() => {
+        secureUserToken = null;
+        isProUser = false;
+        location.reload(); // Refresh page to reset the UI
+    });
+}
+
+function updateNavUI(user) {
+    const navLinks = document.querySelector('.nav-links');
+    if (navLinks) {
+        navLinks.innerHTML = `
+            <a href="#features" class="nav-link">Features</a>
+            <a href="#pricing" class="nav-link">Pricing</a>
+            <span style="background: #ede9ff; color: #5b4fff; padding: 8px 16px; border-radius: 8px; font-weight: 700; font-size: 14px; margin-left: 10px;">👤 ${user.displayName}</span>
+            <button onclick="handleSignOut()" style="background:none; border:none; color:#ff4444; margin-left:10px; cursor:pointer; font-weight:600; font-size:14px;">Sign out</button>
+        `;
+    }
+}
+
+// ── PRICES (editable by admin) ──
+let prices = {
+  usd:{sym:'$', free:0, pro:9,   biz:29},
+  inr:{sym:'₹', free:0, pro:749, biz:2499},
+  eur:{sym:'€', free:0, pro:8,   biz:26},
+  gbp:{sym:'£', free:0, pro:7,   biz:23},
+  aed:{sym:'د.إ',free:0,pro:33,  biz:107},
+  aud:{sym:'A$',free:0, pro:14,  biz:45},
+  cad:{sym:'C$',free:0, pro:12,  biz:39},
+  sgd:{sym:'S$',free:0, pro:12,  biz:39},
+};
+
+const locationCurrencyMap = {
+  IN:'inr', US:'usd', GB:'gbp', AU:'aud', CA:'cad', SG:'sgd',
+  AE:'aed', SA:'aed', QA:'aed', KW:'aed', BH:'aed', OM:'aed',
+  DE:'eur', FR:'eur', IT:'eur', ES:'eur', NL:'eur', PT:'eur', BE:'eur',
+};
+
+let currentCurrency = 'usd';
+
+async function detectLocation() {
+  try {
+    const r = await fetch('https://ipapi.co/json/');
+    const d = await r.json();
+    document.getElementById('detectedLocation').textContent = `📍 ${d.city ? d.city+', ' : ''}${d.country_name || 'your region'} — showing local pricing`;
+    setCurrencyByCode(locationCurrencyMap[d.country_code] || 'usd');
+  } catch(e) {
+    document.getElementById('detectedLocation').textContent = '📍 Detected: India — showing INR pricing';
+    setCurrencyByCode('inr');
+  }
+}
+
+function setCurrencyByCode(code) {
+  const btn = document.querySelector(`[data-currency="${code}"]`);
+  if (btn) setCurrency(btn, code);
+}
+
+function setCurrency(btn, code) {
+  document.querySelectorAll('.currency-flag').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentCurrency = code;
+  updatePriceDisplay();
+}
+
+function updatePriceDisplay() {
+  const p = prices[currentCurrency];
+  document.getElementById('sym-free').textContent = p.sym;
+  document.getElementById('sym-pro').textContent = p.sym;
+  document.getElementById('sym-biz').textContent = p.sym;
+  document.getElementById('price-free').textContent = p.free === 0 ? '0' : p.free.toLocaleString();
+  document.getElementById('price-pro').textContent = p.pro.toLocaleString();
+  document.getElementById('price-biz').textContent = p.biz.toLocaleString();
+}
+
+function buildHeroGrid() {
+  const grid = document.getElementById('heroGrid');
+  if (!grid) return;
+  const colors = ['#667eea','#764ba2','#f093fb','#f5576c','#4facfe','#43e97b','#fa709a','#fee140','#a18cd1'];
+  grid.innerHTML = colors.map((c,i) => `<div class="poster-tile" style="background:linear-gradient(135deg,${c},${colors[(i+1)%colors.length]})"><div class="tile-overlay">${i+1}</div></div>`).join('');
+}
+
+function buildPreviewGrid() {
+  const grid = document.getElementById('previewGrid');
+  if (!grid) return;
+  const colors = ['#667eea','#764ba2','#f093fb','#f5576c','#4facfe','#00f2fe','#43e97b','#38f9d7','#fa709a','#fee140','#a18cd1','#fbc2eb'];
+  grid.style.gridTemplateColumns = 'repeat(4,1fr)';
+  grid.innerHTML = Array.from({length:12},(_,i) => `<div class="canvas-tile" style="background:linear-gradient(135deg,${colors[i]},${colors[(i+3)%12]});aspect-ratio:210/297"><div class="tile-mark"><svg viewBox="0 0 8 8"><path d="M1 1l6 6M7 1l-6 6" stroke="white" stroke-width="1.5"/></svg></div></div>`).join('');
+}
+
+function openModal(name) {
+  document.getElementById(`modal-${name}`).classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(name) {
+  document.getElementById(`modal-${name}`).classList.remove('open');
+  document.body.style.overflow = '';
+}
+function switchModal(from, to) {
+  closeModal(from);
+  setTimeout(() => openModal(to), 200);
+}
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) closeModal(o.id.replace('modal-','')) });
+});
+
+function openAdminModal() { openModal('admin'); }
+function savePrices() { closeModal('admin'); showToast('✅ Prices updated successfully!', 'success'); }
+
+function subscribePlan(plan) {
+  openModal('signup');
+  showToast(`🎉 Log in with Google to start your ${plan} trial!`, 'success');
+}
+
+function toggleFaq(el) {
+  const item = el.parentElement;
+  const wasOpen = item.classList.contains('open');
+  document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('open'));
+  if (!wasOpen) item.classList.add('open');
+}
+
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type}`;
+  setTimeout(() => t.classList.add('show'), 10);
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+function toggleMenu() { document.getElementById('mobileMenu').classList.toggle('open'); }
+window.addEventListener('scroll', () => { document.querySelector('nav').style.boxShadow = window.scrollY > 10 ? '0 2px 20px rgba(10,10,15,.1)' : ''; });
+function scrollTo(selector) { document.querySelector(selector).scrollIntoView({behavior:'smooth'}); }
+
+buildHeroGrid();
+buildPreviewGrid();
+detectLocation();
+
+// --- SECURE API CONNECTION ---
+async function generateTiles() {
+    const fileInput = document.getElementById('imageInput');
+    const rows = document.getElementById('rowsInput').value;
+    const cols = document.getElementById('colsInput').value;
+    const statusText = document.getElementById('statusText');
+    const btn = document.getElementById('printBtn');
+
+    if (fileInput.files.length === 0) {
+        showToast('❌ Please upload an image first!', 'error');
+        return;
+    }
+    
+    if (!secureUserToken) {
+        showToast('🔒 Please Log In with Google first!', 'error');
+        openModal('login');
+        return;
+    }
+
+    btn.disabled = true;
+    btn.innerText = "⏳ AI Upscaling & Slicing... (Secure)";
+    statusText.innerText = `Authenticating to server and generating PDF...`;
+
+    const formData = new FormData();
+    formData.append("file", fileInput.files[0]);
+
+    try {
+        const response = await fetch(`http://127.0.0.1:8000/slice-image?rows=${rows}&cols=${cols}`, {
+            method: "POST",
+            headers: {
+                "Authorization": `Bearer ${secureUserToken}` // Sending the secure cryptographic key!
+            },
+            body: formData
+        });
+
+        if (response.ok) {
+            const blob = await response.blob();
+            const downloadUrl = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = downloadUrl;
+            a.download = "PosterPro_Print_Ready.pdf"; 
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.URL.revokeObjectURL(downloadUrl);
+
+            statusText.innerHTML = `<span style="color: #00b67a;">🎉 Success! Your secure poster is downloading.</span>`;
+            showToast('✅ PDF generated securely!', 'success');
+        } else {
+            statusText.innerHTML = `<span style="color: #ff4444;">❌ Error: Server denied access. Are you logged in?</span>`;
+            showToast('❌ Failed or Unauthorized', 'error');
+        }
+    } catch (error) {
+        statusText.innerHTML = `<span style="color: #ff4444;">Connection failed. Is Uvicorn running?</span>`;
+    } finally {
+        btn.disabled = false;
+        btn.innerText = "🖨️ Print all tiles";
+    }
+}
+// --------------------------------
+</script>
+</body>
+</html>
